@@ -347,6 +347,9 @@ body.dark .btn.ghost{color:var(--paper-3);border-color:rgba(251,246,236,.45)}
 .ltr-tools{display:flex;justify-content:space-between;align-items:center;margin-top:14px;min-height:30px}
 .ltr-tools .cnt{font-family:var(--hand);font-size:22px;color:var(--ink-soft)}
 
+.vwrap{margin-top:22px;padding:12px;transform:rotate(-.8deg)}
+.vwrap video{display:block;width:100%;max-height:52dvh;border-radius:2px;background:#2A1C19}
+.vcap{font-size:26px;color:var(--maroon-deep);margin-top:20px;text-align:center;transform:rotate(-1deg)}
 @media (max-height:720px){
   .screen .body{padding-top:calc(54px + env(safe-area-inset-top))}
   .pola{padding:10px 10px 12px;width:max(170px,min(72vw,380px,calc((100dvh - 470px) * var(--ar) + 24px)))}
@@ -470,6 +473,9 @@ const Music={a:null,on:false,wasOn:false,started:false,
     const step=()=>{const k=Math.min(1,(performance.now()-t0)/ms);try{a.volume=from+(to-from)*k}catch(e){}if(k<1)requestAnimationFrame(step)};step()},
   toggle(){if(!this.a)return;if(this.on){this.a.pause();this.on=false}else{this.a.play().catch(()=>{});this.on=true}this.ui()},
   duck(on){if(!this.a||!this.on)return;this.fade(on?.12:.35,600)},
+  tmp:false,
+  pauseTemp(){if(this.a&&this.on){this.a.pause();this.tmp=true;this.on=false;this.ui()}},
+  resumeTemp(){if(this.tmp&&this.a){this.tmp=false;this.a.play().catch(()=>{});this.on=true;this.ui();this.fade(.35,1200)}},
   ui(){const m=$('#music');m.classList.toggle('on',this.on);m.innerHTML=ic('note')+`<span>Semenjak Ada Dirimu</span>`+(this.on?ic('pause'):ic('play'));m.setAttribute('aria-pressed',this.on)}
 };
 $('#music').addEventListener('click',()=>Music.toggle());
@@ -526,7 +532,7 @@ function mountStack(root,id,items){
 
 /* ---------- mesin halaman ---------- */
 const reg={};
-const ORDER=['loader','card','hero','teaser','ucapan','nama','cantik','makanan','perjalanan','jalan','banget','rumah','pilihan','jadul','booth','alasan','doa','hadiah','lilin','surat','penutup'];
+const ORDER=['loader','card','hero','teaser','ucapan','nama','cantik','makanan','perjalanan','jalan','banget','rumah','pilihan','jadul','booth','alasan','doa','hadiah','lilin','surat','penutup','video'];
 const TOTAL_PAGES=ORDER.length-2; // halaman bernomor mulai dari hero
 let scr=[],idx=-1,busy=false,cur=null,ctx=null,lockT=0;
 const stage=$('#stage'),nextB=$('#next'),backB=$('#back'),hint=$('#hint'),hud=$('#hud'),bar=$('#bar'),pg=$('#pg');
@@ -732,13 +738,26 @@ reg.doa={
     const s2=()=>{box.innerHTML=`<span class="eyebrow">Di umur 22</span><h2>Doa dan harapan buat kamu</h2><ul class="doa">${D.map(([i,t,d],k)=>`<li style="--i:${k}"><span class="sticker">${ic(i)}</span><p><b>${t}</b>, ${d}</p></li>`).join('')}</ul>`;c.burst(innerWidth/2,innerHeight*.3,24)};
     stepper(c,2,i=>{i?s2():s1();$('.body',r).scrollTop=0})}};
 
-reg.penutup={next:'Ulangi dari awal',
+reg.penutup={next:'Satu hal lagi',
   build:()=>`<div class="end"><span class="eyebrow">Sekali lagi</span><h1>Selamat ulang tahun yang ke-22, Joca!</h1>
   <div class="stack-text" style="margin-top:18px"><p>Semoga tahun ini jadi tahun paling indah buat kamu. Dan semoga aku masih jadi bagian dari itu.</p><p>Dengan sayang,</p></div>
   <div class="sig">Jano</div>
   <small>Dibuat dengan sepenuh hati (dan sedikit begadang) oleh Stefanus Jesano Pramathana, khusus buat Jovancka<br>11 Desember 2026 &middot; 22 tahun</small></div>`,
-  enter:(r,c)=>{c.burst(innerWidth*.3,innerHeight*.5,40);setTimeout(()=>c.burst(innerWidth*.7,innerHeight*.45,40),350);
-    c.on(()=>{c.go(2,-1);return true})}};
+  enter:(r,c)=>{c.burst(innerWidth*.3,innerHeight*.5,40);setTimeout(()=>c.burst(innerWidth*.7,innerHeight*.45,40),350)}};
+
+/* ---- 20. Video unboxing ---- */
+reg.video={next:'Ulangi dari awal',
+  build:()=>`<span class="eyebrow">Satu hal lagi</span><h2>Video unboxing kado ulang tahunmu</h2><p class="sub">Tekan play. Musik latarnya otomatis berhenti dulu supaya suara videonya kedengeran jelas.</p>
+  <div class="paper vwrap"><span class="tape"></span><video id="vid" controls playsinline preload="metadata" poster="video/unboxing-poster.jpg" aria-label="Video unboxing kado ulang tahun Joca"><source src="video/unboxing.mp4" type="video/mp4">Browser kamu belum bisa memutar video ini.</video></div>
+  <p class="hand vcap">Dari Jano, buat Joca.</p>`,
+  enter:(r,c)=>{
+    const v=$('#vid',r);
+    v.addEventListener('play',()=>Music.pauseTemp());
+    v.addEventListener('pause',()=>Music.resumeTemp());
+    v.addEventListener('ended',()=>{Music.resumeTemp();c.burst(innerWidth/2,innerHeight*.4,44)});
+    c.leave=()=>{try{v.pause()}catch(e){}Music.resumeTemp()};
+    c.on(()=>{c.go(2,-1);return true});
+  }};
 
 /* =========================================================
    LAYAR INTERAKTIF
